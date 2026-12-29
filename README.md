@@ -1,6 +1,8 @@
 # JARS
 
-JARS is an interactive web app where text messages come alive through physics. Letters from a message float in a jar — press **Enter** to let them scatter and fall with gravity, press **Escape** to animate them back into place. The home screen rains down a shower of jar images you can drag and fling before clicking one to enter.
+JARS is an interactive web app where text messages come alive through physics. Letters from a message float in a jar, press **Enter** to let them scatter and fall with gravity, press **Escape** to animate them back into place. The home screen rains down a shower of jar images you can drag and fling before clicking one to enter.
+
+Note: You can also create an account using google account, but it is free and it is optional, and NO, I do not steal your credentials or your account by signing in with google, I use a legit google service.
 
 ---
 
@@ -139,4 +141,4 @@ const INTER_LINE_DELAY_MS = 100;   // stagger delay between lines
 
 All design tokens are defined in [src/index.css](src/index.css) under the `@theme` block using Tailwind v4's CSS variable syntax.
 
-Happy Coding and leave a star if you're stunned.
+Happy Coding and leave a star if you're stunned :)
