@@ -3,10 +3,15 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
+    "dev": "pnpm --parallel --filter frontend --filter jars-backend dev",
     "dev:frontend": "pnpm --filter frontend dev",
-    "dev:backend": "pnpm --filter backend dev",
+    "dev:backend": "pnpm --filter jars-backend dev",
+    "build": "pnpm --filter frontend build && pnpm --filter jars-backend build",
     "build:frontend": "pnpm --filter frontend build",
+    "build:backend": "pnpm --filter jars-backend build",
+    "preview": "pnpm --filter frontend preview",
+    "lint": "pnpm lint:frontend && pnpm lint:backend",
     "lint:frontend": "pnpm --filter frontend lint",
-    "lint:backend": "pnpm --filter backend lint"
+    "lint:backend": "pnpm --filter jars-backend lint"
   }
 }
