@@ -1,8 +1,8 @@
 # JARS
 
-JARS is an interactive web app where text messages come alive through physics. Letters from a message float in a jar, press **Enter** to let them scatter and fall with gravity, press **Escape** to animate them back into place. The home screen rains down a shower of jar images you can drag and fling before clicking one to enter.
+JARS is an interactive web app where text messages come alive through physics. Letters from a message float in a jar — press **Enter** to let them scatter and fall with gravity, press **Escape** to animate them back into place. The home screen rains down a shower of jar images you can drag and fling before clicking one to enter.
 
-Note: You can also create an account using google account, but it is free and it is optional, and NO, I do not steal your credentials or your account by signing in with google, I use a legit google service.
+Sign-in with Google is optional and free. JARS uses official [Google OAuth](https://developers.google.com/identity/protocols/oauth2). It does not see or store your Google password.
 
 ---
 
@@ -10,11 +10,13 @@ Note: You can also create an account using google account, but it is free and it
 
 - **Physics-driven text** — Each character in a message is an independent Matter.js rigid body that responds to gravity, collisions, and mouse interaction.
 - **Enter / Escape controls** — Press `Enter` to release letters into freefall; press `Escape` to smoothly tween them back to their original positions.
-- **Interactive jar rain** — The home screen spawns hundreds of jar sprites that fall and stack; drag them with the mouse, click one to open a jar.
-- **Create a Jar modal** — Name a new jar and optionally add an initial message.
-- **Login modal** — Credential form with Google OAuth placeholder.
+- **Interactive jar rain** — The home screen spawns jar sprites that fall and stack; drag them with the mouse, click one to open a jar.
+- **Create a Jar** — Name a new jar and add a message (sign-in required to save).
+- **Google sign-in** — Optional account via Google OAuth (login and sign-up are the same flow).
+- **Dark mode** — Theme preference is stored in the browser.
+- **Privacy & Terms** — In-app pages for both.
 - **Responsive layout** — Adapts jar count and text sizing for mobile vs. desktop.
-- **Pixel / serif typography** — Four custom Google Fonts (Pixelify Sans, Instrument Serif, DM Sans, Courier Prime).
+- **Pixel / serif typography** — Pixelify Sans, Instrument Serif, DM Sans, and Courier Prime.
 
 ---
 
@@ -28,45 +30,68 @@ Note: You can also create an account using google account, but it is free and it
 | Physics engine | Matter.js 0.20 |
 | Icons | Lucide React |
 | Language | TypeScript 5.8 |
+| Backend | Express 4 |
+| Auth | Passport Google OAuth 20 + JWT |
+| Database | MongoDB (Mongoose) |
+| Package manager | pnpm workspaces |
 
 ---
 
 ## Project Structure
 
+This repo is a pnpm workspace with two packages:
+
 ```
-src/
-├── App.tsx                      # Root — screen router + modal state
-├── main.tsx                     # ReactDOM entry point
-├── index.css                    # Tailwind v4 theme + custom keyframes
-└── components/
-    ├── HomeScreen.tsx            # Landing page shell
-    ├── HomePhysicsWorkspace.tsx  # Matter.js jar-rain canvas (home)
-    ├── JarScreen.tsx             # Individual jar view shell
-    ├── PhysicsWorkspace.tsx      # Matter.js letter-physics canvas (jar)
-    ├── CreateJarModal.tsx        # "New Jar" form modal
-    └── LoginModal.tsx            # Login / Google sign-in modal
-    └── ...
+frontend/                         # Vite + React app (Vercel)
+├── src/
+│   ├── App.tsx                   # Screen router, auth, theme
+│   ├── main.tsx
+│   ├── index.css                 # Tailwind v4 theme
+│   └── components/
+│       ├── HomeScreen.tsx
+│       ├── HomePhysicsWorkspace.tsx
+│       ├── JarScreen.tsx
+│       ├── PhysicsWorkspace.tsx
+│       ├── CreateJarModal.tsx
+│       ├── LoginModal.tsx
+│       ├── PrivacyPage.tsx
+│       └── TermsPage.tsx
+└── .env.example                  # VITE_API_URL only
+
+backend/                         # Express API (Render)
+├── src/
+│   ├── server.ts
+│   ├── config/                   # DB + Passport
+│   ├── routes/                   # /auth and /api/jars
+│   ├── models/
+│   ├── middleware/
+│   └── utils/
+└── .env.example                  # Secrets placeholders — copy, do not commit .env
 ```
 
-### Component overview
+`.env` files stay on your machine (gitignored). Copy the `.env.example` files for local development. Production secrets belong in Vercel / Render, not in git.
 
-**`App.tsx`** — Owns the two-screen navigation state (`home` | `jar`) and the open/close state for both modals. All navigation and modal callbacks are prop-drilled from here.
+### Frontend overview
 
-**`HomeScreen.tsx`** — Renders the full-screen layout: a pixel-font login button top-right, a jar image with a "Create a Jar" button in the centre, and the `HomePhysicsWorkspace` canvas behind everything.
+**`App.tsx`** — Owns screen navigation (`home` | `jar` | `privacy` | `terms`), modal state, in-memory access token, and dark mode.
 
-**`HomePhysicsWorkspace.tsx`** — Sets up a Matter.js `Render` + `Runner` pipeline. Spawns jar sprites at randomised positions above the viewport with staggered `setTimeout` delays. Handles mouse drag via `MouseConstraint` and distinguishes a click (≤ 5 px drag) from a drag to trigger `onJarClick`.
+**`HomeScreen.tsx`** — Landing layout: login / theme controls, create-jar button, and the jar-rain canvas.
 
-**`JarScreen.tsx`** — The view of a single jar. Renders `PhysicsWorkspace` with the user message, a back button, date, time, and a keyboard-hint footer.
+**`HomePhysicsWorkspace.tsx`** — Matter.js jar-rain. Distinguishes a click from a drag so you can fling jars or open one.
 
-**`PhysicsWorkspace.tsx`** — Custom canvas render loop (no Matter.js renderer). Builds one circular rigid body per non-space character, positions them as centred text lines, and implements three modes:
+**`JarScreen.tsx`** — One jar: physics canvas, back button, title or author, keyboard hints.
 
-- `static` — bodies frozen at target positions.
-- `falling` — bodies released as dynamic, gravity pulls them down.
-- `reviving` — bodies tweened back to targets with a staggered per-line delay using `easeOutCubic`.
+**`PhysicsWorkspace.tsx`** — Custom canvas loop. One circular body per non-space character, with `static`, `falling`, and `reviving` modes.
 
-**`CreateJarModal.tsx`** — Controlled form with jar name + initial message fields..
+**`CreateJarModal.tsx`** — Title + message form; saves through the API when signed in.
 
-**`LoginModal.tsx`** — Login modal with a Google sign-in button.
+**`LoginModal.tsx`** — Continues with Google (redirects to the backend OAuth route).
+
+### Backend overview
+
+**`/auth/google`** — Starts Google OAuth. Callback sets a refresh cookie and redirects to the frontend with a short-lived access token.
+
+**`/api/jars`** — Public jars, the signed-in user's jars, and create/delete.
 
 ---
 
@@ -76,36 +101,61 @@ src/
 
 ### Install dependencies
 
+From this folder (`Jars/`, the git root):
+
 ```bash
 pnpm install
 ```
 
-### Run the dev server
+### Environment files
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Fill in real MongoDB, Google OAuth, and JWT values in `backend/.env`. Keep `frontend/.env` pointing at `http://localhost:5000` for local work.
+
+### Run both apps
 
 ```bash
 pnpm dev
 ```
 
-Opens at [http://localhost:3000](http://localhost:3000).
+- Frontend: [http://localhost:3000](http://localhost:3000)
+- Backend: [http://localhost:5000](http://localhost:5000)
+
+Or run them separately:
+
+```bash
+pnpm dev:frontend
+pnpm dev:backend
+```
 
 ### Production build
 
 ```bash
-pnpm build        # emits to dist/
-pnpm preview      # serve the built bundle locally
+pnpm build            # frontend dist/ and backend dist/
+pnpm preview          # serve the frontend bundle locally
 ```
 
-### Type-check only
+### Type-check
 
 ```bash
-pnpm lint         # runs tsc --noEmit
+pnpm lint             # tsc --noEmit in frontend and backend
 ```
 
 ### Update packages
 
+Run from the git root so both workspace packages are included:
+
 ```bash
-pnpm update       # updates every package availabale in node modules to its latest
-pnpm update -i    # to view a menu and selectively apply available updates
+pnpm outdated -r      # see what is behind
+pnpm update -r        # update within the ranges in package.json
+pnpm update -r -i     # interactive menu
+pnpm update -r --latest   # newest versions, including majors (can break)
+```
+
 ---
 
 ## Keyboard Controls (Jar screen)
@@ -120,17 +170,13 @@ pnpm update -i    # to view a menu and selectively apply available updates
 
 ## Customisation
 
-### Changing the demo message
+### Fallback jar message
 
-Edit `displayMessage` in [src/components/JarScreen.tsx](src/components/JarScreen.tsx):
-
-```tsx
-const displayMessage = "Your custom message here.";
-```
+When no jar is selected, `displayMessage` in [frontend/src/components/JarScreen.tsx](frontend/src/components/JarScreen.tsx) is used.
 
 ### Adjusting physics feel
 
-Constants at the top of [src/components/PhysicsWorkspace.tsx](src/components/PhysicsWorkspace.tsx):
+Constants at the top of [frontend/src/components/PhysicsWorkspace.tsx](frontend/src/components/PhysicsWorkspace.tsx):
 
 ```ts
 const MOVE_DURATION_MS = 600;      // tween duration when reviving
@@ -139,6 +185,6 @@ const INTER_LINE_DELAY_MS = 100;   // stagger delay between lines
 
 ### Theme colours
 
-All design tokens are defined in [src/index.css](src/index.css) under the `@theme` block using Tailwind v4's CSS variable syntax.
+Design tokens live in [frontend/src/index.css](frontend/src/index.css) under the `@theme` block (Tailwind v4 CSS variables).
 
 Happy Coding and leave a star if you're stunned :)
